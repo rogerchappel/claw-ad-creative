@@ -141,3 +141,28 @@ test('refuses an iOS campaign that is not marked iOS 14+', async () => {
   assert.equal(result.status, 1);
   assert.match(result.stdout, /"skadnetworkAttribution" must be true for iOS/);
 });
+
+test('--run resumes after the CLI fails following a persisted object ID', async () => {
+  const root = await setup();
+  const cli = path.join(root, 'fake-meta');
+  await writeFile(cli, `#!/bin/sh\ncount=$(wc -l < "${path.join(root, 'calls.log')}")\necho "$@" >> "${path.join(root, 'calls.log')}"\nif [ "$count" -eq 2 ]; then echo interrupted >&2; exit 17; fi\necho "{\\"id\\": \\"9000000000$count\\"}"\n`);
+  await chmod(cli, 0o755);
+
+  const interrupted = upload(root, ['--run']);
+  assert.equal(interrupted.status, 1);
+  const statePath = path.join(root, 'upload.state.json');
+  const saved = JSON.parse(await readFile(statePath, 'utf8'));
+  assert.deepEqual(Object.keys(saved), ['campaign', 'adset:r1-h1']);
+  const beforeResume = (await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n');
+  assert.equal(beforeResume.length, 3);
+
+  const resumed = upload(root, ['--run']);
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.match(resumed.stdout, /already made: campaign/);
+  assert.match(resumed.stdout, /already made: ad set r1-h1/);
+  const afterResume = (await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n');
+  assert.equal(afterResume.length, 10);
+  assert.equal(afterResume.filter((line) => /campaign create/.test(line)).length, 1);
+  assert.equal(afterResume.filter((line) => /adset create/.test(line)).length, 2);
+  assert.equal(Object.keys(JSON.parse(await readFile(statePath, 'utf8'))).length, 9);
+});
