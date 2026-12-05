@@ -49,3 +49,21 @@ test('setup rejects an unsupported mode with usage and a nonzero exit', () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /Usage:/);
 });
+
+
+test('setup modes are read-only with respect to host configuration and credentials', () => {
+  const result = spawnSync('bash', ['-c', `
+    set -euo pipefail
+    home="$(mktemp -d)"
+    trap 'rm -rf "$home"' EXIT
+    mkdir -p "$home/.config/openclaw"
+    printf 'sentinel\n' > "$home/.config/openclaw/config.json"
+    before="$(shasum -a 256 "$home/.config/openclaw/config.json")"
+    HOME="$home" FAL_KEY=ordinary-test-fixture bash scripts/install-mcps.sh check > /dev/null
+    HOME="$home" FAL_KEY=ordinary-test-fixture bash scripts/install-mcps.sh print-config > /dev/null
+    after="$(shasum -a 256 "$home/.config/openclaw/config.json")"
+    test "$before" = "$after"
+    test "$(cat "$home/.config/openclaw/config.json")" = sentinel
+  `], { cwd: root, env: cleanEnv, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
