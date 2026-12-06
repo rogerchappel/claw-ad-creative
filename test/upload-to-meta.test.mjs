@@ -97,9 +97,20 @@ test('rejects conflicting modes and missing config path', () => {
   assert.match(missing.stderr, /requires a file path/);
 });
 
+test('--run requires explicit creation confirmation before calling Meta', async () => {
+  const root = await setup();
+  const result = upload(root, ['--run']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /requires --confirm-create/);
+  await assert.rejects(readFile(path.join(root, 'calls.log')));
+  await assert.rejects(readFile(path.join(root, 'upload.state.json')));
+  assert.equal(upload(root, ['--confirm-create']).status, 1);
+  await assert.rejects(readFile(path.join(root, 'calls.log')));
+});
+
 test('--run creates each object once and resumes from saved state', async () => {
   const root = await setup();
-  const first = upload(root, ['--run']);
+  const first = upload(root, ['--run', '--confirm-create']);
   assert.equal(first.status, 0, first.stderr);
   const calls = (await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n');
   assert.equal(calls.length, 9); // 1 campaign, 2 ad sets, 3 creatives, 3 ads
@@ -107,7 +118,7 @@ test('--run creates each object once and resumes from saved state', async () => 
   const state = JSON.parse(await readFile(path.join(root, 'upload.state.json'), 'utf8'));
   assert.equal(Object.keys(state).length, 9);
 
-  const second = upload(root, ['--run']);
+  const second = upload(root, ['--run', '--confirm-create']);
   assert.equal(second.status, 0, second.stderr);
   assert.match(second.stdout, /already made: campaign/);
   assert.equal((await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n').length, 9);
@@ -115,7 +126,7 @@ test('--run creates each object once and resumes from saved state', async () => 
 
 test('--run refuses placeholders and missing images', async () => {
   const root = await setup({ pageId: 'REPLACE_WITH_FACEBOOK_PAGE_ID', imageSize: '9x16_1080x1920' });
-  const result = upload(root, ['--run']);
+  const result = upload(root, ['--run', '--confirm-create']);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /set "pageId"/);
   assert.match(result.stderr, /missing image/);
@@ -124,7 +135,7 @@ test('--run refuses placeholders and missing images', async () => {
 
 test('app event optimisation needs an event type', async () => {
   const root = await setup({ optimizationGoal: 'OFFSITE_CONVERSIONS' });
-  assert.match(upload(root, ['--run']).stderr, /customEventType/);
+  assert.match(upload(root, ['--run', '--confirm-create']).stderr, /customEventType/);
   const withEvent = await setup({ optimizationGoal: 'OFFSITE_CONVERSIONS', customEventType: 'PURCHASE' });
   assert.match(upload(withEvent).stdout, /"custom_event_type":"PURCHASE"/);
 });
@@ -148,7 +159,7 @@ test('--run resumes after the CLI fails following a persisted object ID', async 
   await writeFile(cli, `#!/bin/sh\ncount=$(wc -l < "${path.join(root, 'calls.log')}")\necho "$@" >> "${path.join(root, 'calls.log')}"\nif [ "$count" -eq 2 ]; then echo interrupted >&2; exit 17; fi\necho "{\\"id\\": \\"9000000000$count\\"}"\n`);
   await chmod(cli, 0o755);
 
-  const interrupted = upload(root, ['--run']);
+  const interrupted = upload(root, ['--run', '--confirm-create']);
   assert.equal(interrupted.status, 1);
   const statePath = path.join(root, 'upload.state.json');
   const saved = JSON.parse(await readFile(statePath, 'utf8'));
@@ -156,7 +167,7 @@ test('--run resumes after the CLI fails following a persisted object ID', async 
   const beforeResume = (await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n');
   assert.equal(beforeResume.length, 3);
 
-  const resumed = upload(root, ['--run']);
+  const resumed = upload(root, ['--run', '--confirm-create']);
   assert.equal(resumed.status, 0, resumed.stderr);
   assert.match(resumed.stdout, /already made: campaign/);
   assert.match(resumed.stdout, /already made: ad set r1-h1/);
