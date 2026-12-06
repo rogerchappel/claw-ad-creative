@@ -194,7 +194,8 @@ To market a mobile app on Facebook and Instagram end to end:
 `npm run creative:upload -- --config my-upload.json` builds a packaged campaign
 in Meta through the Meta Ads CLI: one campaign, one ad set per hook, one ad per
 creative, all paused. Without a flag it only prints the commands; `--validate`
-asks Meta to check the campaign; `--run` creates it. Start from
+asks Meta to check the campaign; `--run` creates it only when paired with
+`--confirm-create`. Start from
 `examples/meta-upload.config.example.json`. It has not been proven against every
 account type, so read the "Known gaps" list in the running guide first.
 

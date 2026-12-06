@@ -49,7 +49,7 @@ ID and App Store URL, then:
 ```sh
 npm run creative:upload -- --config my-upload.json             # print the commands only
 npm run creative:upload -- --config my-upload.json --validate  # ask Meta to check the campaign, create nothing
-npm run creative:upload -- --config my-upload.json --run       # create everything, paused
+npm run creative:upload -- --config my-upload.json --run --confirm-create # create everything, paused
 ```
 
 It creates one campaign (objective `OUTCOME_APP_PROMOTION`), one ad set per
