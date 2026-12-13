@@ -34,3 +34,6 @@ jobs:
 
       - name: Run release checks
         run: npm run release:check
+
+      - name: Run repository validation
+        run: bash scripts/validate.sh
