@@ -18,6 +18,7 @@ test('validate.sh fails when a required validation file is missing', async () =>
     await mkdir(join(fixture, 'docs'));
     await mkdir(join(fixture, 'scripts'));
     await cp(join(root, 'scripts/validate.sh'), join(fixture, 'scripts/validate.sh'));
+    await (await import('node:fs/promises')).rm(join(fixture, 'scripts/validate.sh'));
     const result = spawnSync('bash', ['scripts/validate.sh'], { cwd: fixture, encoding: 'utf8' });
     assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
     assert.match(result.stderr, /missing required file: scripts\/validate\.sh/);
