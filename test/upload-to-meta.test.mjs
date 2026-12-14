@@ -108,6 +108,15 @@ test('--run requires explicit creation confirmation before calling Meta', async 
   await assert.rejects(readFile(path.join(root, 'calls.log')));
 });
 
+test('--run without --confirm-create exits before calling Meta or writing state', async () => {
+  const root = await setup();
+  const result = upload(root, ['--run']);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--run requires --confirm-create/);
+  await assert.rejects(readFile(path.join(root, 'calls.log')));
+  await assert.rejects(readFile(path.join(root, 'upload.state.json')));
+});
+
 test('--run creates each object once and resumes from saved state', async () => {
   const root = await setup();
   const first = upload(root, ['--run', '--confirm-create']);
