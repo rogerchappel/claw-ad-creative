@@ -97,6 +97,19 @@ test('rejects conflicting modes and missing config path', () => {
   assert.match(missing.stderr, /requires a file path/);
 });
 
+test('--validate only sends validate_only and never creates objects or writes state', async () => {
+  const root = await setup();
+  const result = upload(root, ['--validate']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Meta accepted the campaign settings/);
+  const calls = (await readFile(path.join(root, 'calls.log'), 'utf8')).trim().split('\n');
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /ads campaign create/);
+  assert.match(calls[0], /--execution-options validate_only/);
+  assert.doesNotMatch(calls.join('\n'), /ads (?:adset|creative|ad) create/);
+  await assert.rejects(readFile(path.join(root, 'upload.state.json')));
+});
+
 test('--run requires explicit creation confirmation before calling Meta', async () => {
   const root = await setup();
   const result = upload(root, ['--run']);
