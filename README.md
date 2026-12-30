@@ -201,6 +201,11 @@ account type, so read the "Known gaps" list in the running guide first.
 
 ## Install Setup
 
+**Prerequisite:** Node.js 22, 23, or 24 (the supported range is `>=22 <25`).
+This matches the `engines.node` requirement in `package.json` and the Node
+versions exercised by the CI matrix. Use one of these versions before running
+repository scripts.
+
 Check local prerequisites:
 
 ```sh
