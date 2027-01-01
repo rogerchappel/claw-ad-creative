@@ -237,20 +237,29 @@ Agents using this workflow should never:
 
 ## Verify
 
-Run the local validation script before opening a pull request:
+The standalone validation script checks required repository files and runs any
+available `check`, `lint`, `test`, `build`, and `release:check` package scripts.
+It is useful as a broad local check, but is not itself the release gate. Run it
+with:
+
+```sh
+bash scripts/validate.sh
+```
+
+For the clean-install release gate used by CI, run the exact sequence below.
+`release:check` expands to `npm run check && npm test && npm run package:smoke &&
+npm run setup:check && npm run setup:print-config` as defined in `package.json`;
+CI separately runs `bash scripts/validate.sh` after this gate.
 
 ```sh
 npm ci
-bash scripts/validate.sh
-npm test
-npm run package:smoke
 npm run release:check
+bash scripts/validate.sh
 ```
 
-`package:smoke` runs a dry-run package build and confirms the docs, examples,
+`package:smoke` performs a dry-run package build and confirms the docs, examples,
 bundled skill files, setup scripts, README, and license are present in the
-tarball. `release:check` combines the documentation checks, committed test
-suite, and package smoke used by CI.
+tarball.
 
 ## Bulk Creative Batches
 
